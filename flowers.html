@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flowers for iska</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+    <style>
+        /* Base resets & custom scrollbars */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070709;
+            font-family: 'Inter', sans-serif;
+            color: #e5e7eb;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Romantic dedication title & glow */
+        .dedication-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            text-shadow: 0 0 18px rgba(192, 132, 252, 0.65), 0 0 42px rgba(139, 92, 246, 0.35);
+        }
+        @keyframes auroraDrift1 {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.24; }
+            50% { transform: translate(4%, 6%) scale(1.12); opacity: 0.36; }
+        }
+        @keyframes auroraDrift2 {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.18; }
+            50% { transform: translate(-5%, -4%) scale(1.08); opacity: 0.28; }
+        }
+        .aurora-orb-1 {
+            animation: auroraDrift1 14s ease-in-out infinite;
+        }
+        .aurora-orb-2 {
+            animation: auroraDrift2 18s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="relative bg-[#06030d]">
+
+    <!-- Ambient Midnight-Violet Radial Background Glow -->
+    <div id="bgGlow" class="pointer-events-none fixed inset-0 transition-all duration-1000 opacity-90"
+         style="background: radial-gradient(circle at 50% 44%, rgba(124, 58, 237, 0.30) 0%, rgba(28, 12, 48, 0.60) 48%, #06030d 88%);">
+    </div>
+
+    <!-- Subtle Slowly Drifting Aurora / Bokeh Glow Orbs -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden">
+        <div class="aurora-orb-1 absolute -top-24 left-1/4 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-violet-600/25 blur-[95px]"></div>
+        <div class="aurora-orb-2 absolute bottom-10 right-1/4 h-64 w-64 sm:h-80 sm:w-80 rounded-full bg-fuchsia-500/20 blur-[90px]"></div>
+    </div>
+
+    <!-- Main Fullscreen Canvas -->
+    <canvas id="bouquetCanvas"></canvas>
+
+    <!-- Minimalist Centered Romantic Dedication (No Controls) -->
+    <header class="pointer-events-none fixed top-0 left-0 right-0 z-10 flex flex-col items-center justify-center px-4 py-5 sm:py-7 text-center">
+        <div class="dedication-title text-2xl sm:text-4xl md:text-5xl font-medium tracking-wide text-violet-50/95">
+            for cheska <span class="inline-block text-xl sm:text-3xl md:text-4xl align-middle drop-shadow-[0_0_12px_rgba(192,132,252,0.9)]">💜</span>
+        </div>
+        <p class="mt-1 text-[10px] sm:text-xs font-mono tracking-[0.26em] uppercase text-violet-200/65">
+           
+        </p>
+    </header>
+
+    <script>
+        /**
+         * ASCII Typographic Flower Bouquet Engine (Automated Video Mode)
+         * Renders a high-DPI, responsive, looping bouquet with falling petals.
+         */
+        (function () {
+            const canvas = document.getElementById('bouquetCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Refined, cohesive botanical-violet color palette
+            const PALETTE = {
+                bloom: '#fcd34d',     // Warm champagne gold
+                cheek: '#fb7185',     // Soft rose coral
+                petal: '#f472b6',     // Luminous blush pink
+                tulip: '#c084fc',     // Radiant amethyst violet
+                royal: '#818cf8',     // Periwinkle lavender
+                violet: '#a855f7',    // Rich royal purple
+                stem: '#34d399',      // Soft emerald sage
+                leaf: '#2dd4bf',      // Mist teal foliage
+                wrap: '#e9d5ff',      // Silk lavender wrap highlight
+                wrapDark: '#5b4b75',  // Deep plum-slate wrap shadow
+                particle: '#f5d0fe',  // Soft sparkle dust
+                heart: '#c084fc',     // Glowing violet heart
+                rainPetals: [
+                    'rgba(244, 114, 182, 0.72)', // Blush pink
+                    'rgba(192, 132, 252, 0.75)', // Soft violet
+                    'rgba(168, 85, 247, 0.68)',  // Amethyst
+                    'rgba(251, 113, 133, 0.65)', // Rose coral
+                    'rgba(252, 211, 77, 0.58)'   // Champagne gold accent
+                ]
+            };
+
+            // Application State (fully automated continuous loop)
+            let time = 0;
+            let bloomProgress = 0;
+            const windSpeed = 1.0;
+
+            // Virtual grid dimensions (columns x rows)
+            const COLS = 60;
+            const ROWS = 46;
+            const cells = [];
+            const particles = [];
+            const stars = [];
+            const rainPetals = [];
+
+            // Pointer state for gentle hover / touch interactivity
+            const pointer = {
+                x: -9999,
+                y: -9999,
+                active: false
+            };
+
+            /**
+             * Helper: returns a repeating character from a word at a given index
+             */
+            function wordChar(word, x, y) {
+                const idx = Math.abs(Math.floor(x + y * 2)) % word.length;
+                return word[idx];
+            }
+
+            /**
+             * Procedural Bouquet Generator
+             * Builds layers from back (wrap/stems) to front (tulips & blooms)
+             */
+            function buildBouquet() {
+                cells.length = 0;
+                const grid = new Map();
+
+                function setCell(x, y, ch, colorKey, layer, swayFactor) {
+                    const gx = Math.round(x);
+                    const gy = Math.round(y);
+                    if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+                    const key = `${gx},${gy}`;
+                    const existing = grid.get(key);
+                    if (!existing || layer >= existing.layer) {
+                        grid.set(key, {
+                            gx,
+                            gy,
+                            ch,
+                            colorKey,
+                            layer,
+                            swayFactor,
+                            phase: (gx * 0.23 + gy * 0.17) + Math.random() * 0.5,
+                            // Normalized vertical position (0 at bottom wrap, 1 at top bloom)
+                            growThreshold: Math.max(0, Math.min(1, (ROWS - gy) / ROWS))
+                        });
+                    }
+                }
+
+                // Draw an elliptical/tulip-shaped flower head
+                function drawFlower(cx, cy, rx, ry, word, colorKey, layer, sway, cupTop = false) {
+                    for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+                        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+                            const nx = (x - cx) / rx;
+                            const ny = (y - cy) / ry;
+                            let dist = nx * nx + ny * ny;
+
+                            // Subtle tulip cup notch at the top
+                            if (cupTop && ny < -0.25) {
+                                const notch = Math.exp(-nx * nx * 10) * 0.35;
+                                dist += notch;
+                            }
+
+                            if (dist <= 1.0) {
+                                // Add subtle texture gap at very edge
+                                if (dist > 0.92 && ((x + y) % 2 === 0)) continue;
+                                const ch = wordChar(word, x, y);
+                                setCell(x, y, ch, colorKey, layer, sway);
+                            }
+                        }
+                    }
+                }
+
+                // 1. Draw the Paper Wrap Cone at the bottom (Rows 35 to 44)
+                for (let y = 34; y <= 44; y++) {
+                    const t = (y - 34) / 10; // 0 at top of wrap, 1 at bottom tip
+                    const halfWidth = 10.5 * (1 - t * 0.72);
+                    const cx = COLS / 2;
+                    for (let x = Math.floor(cx - halfWidth); x <= Math.ceil(cx + halfWidth); x++) {
+                        // Diagonal wrap fold shading
+                        const isEdge = Math.abs(Math.abs(x - cx) - halfWidth) < 1.3;
+                        const isFold = Math.abs((x - cx) + (y - 38) * 0.45) < 0.8;
+                        const colorKey = (isEdge || isFold) ? 'wrap' : 'wrapDark';
+                        const ch = wordChar('wrap', x, y);
+                        setCell(x, y, ch, colorKey, 1, 0.08 * (1 - t));
+                    }
+                }
+
+                // 2. Draw Stems converging from flowers down into the wrap
+                const stemTargets = [
+                    { tx: 14, ty: 18, bx: 26, by: 36 },
+                    { tx: 20, ty: 13, bx: 28, by: 36 },
+                    { tx: 26, ty: 11, bx: 29, by: 36 },
+                    { tx: 30, ty: 9,  bx: 30, by: 36 },
+                    { tx: 35, ty: 12, bx: 31, by: 36 },
+                    { tx: 41, ty: 14, bx: 32, by: 36 },
+                    { tx: 46, ty: 19, bx: 34, by: 36 },
+                    { tx: 21, ty: 24, bx: 28, by: 35 },
+                    { tx: 39, ty: 24, bx: 32, by: 35 },
+                    { tx: 30, ty: 22, bx: 30, by: 36 }
+                ];
+
+                stemTargets.forEach((s) => {
+                    const steps = 40;
+                    for (let i = 0; i <= steps; i++) {
+                        const t = i / steps;
+                        const x = s.tx + (s.bx - s.tx) * t;
+                        const y = s.ty + (s.by - s.ty) * t;
+                        const ch = wordChar('stem', x, y);
+                        const sway = 0.08 + (1 - t) * 0.55;
+                        setCell(x, y, ch, 'stem', 2, sway);
+                    }
+                });
+
+                // 3. Draw Foliage / Leaves framing the bouquet
+                drawFlower(14, 29, 4.5, 2.2, 'leaf', 'leaf', 3, 0.35, false);
+                drawFlower(45, 29, 4.5, 2.2, 'leaf', 'leaf', 3, 0.35, false);
+                drawFlower(21, 31, 3.8, 1.8, 'leaf', 'leaf', 3, 0.28, false);
+                drawFlower(39, 31, 3.8, 1.8, 'leaf', 'leaf', 3, 0.28, false);
+
+                // 4. Back Row Flowers (Higher sway) - all petals spell "cheska"
+                drawFlower(28, 9,  5.5, 4.2, 'cheska', 'bloom', 4, 1.0, true);   // Top Golden Yellow
+                drawFlower(39, 11, 5.5, 4.0, 'cheska', 'cheek', 4, 0.95, true);  // Top Right Crimson
+                drawFlower(18, 12, 5.2, 4.0, 'cheska', 'royal', 4, 0.92, true);  // Top Left Royal Violet
+
+                // 5. Middle Layer Tulips & Blooms
+                drawFlower(12, 19, 6.0, 4.4, 'cheska', 'tulip', 5, 0.85, true);  // Far Left Cyan Tulip
+                drawFlower(24, 16, 6.2, 4.5, 'cheska', 'petal', 6, 0.82, false); // Mid Left Pink-Violet Petal
+                drawFlower(35, 17, 6.2, 4.4, 'cheska', 'violet', 5, 0.84, false);// Mid Right Purple
+                drawFlower(47, 19, 5.8, 4.3, 'cheska', 'bloom', 5, 0.86, true);  // Far Right Golden
+
+                // 6. Front Focal Flowers (Lush overlapping bouquet core)
+                drawFlower(17, 23, 5.8, 3.8, 'cheska', 'cheek', 7, 0.72, false); // Lower Left Crimson
+                drawFlower(30, 21, 6.8, 4.6, 'cheska', 'petal', 8, 0.76, true);  // Center Pink-Violet Tulip
+                drawFlower(42, 23, 5.8, 3.9, 'cheska', 'tulip', 7, 0.72, false); // Lower Right Teal
+                drawFlower(25, 25, 4.6, 3.2, 'cheska', 'royal', 8, 0.65, false); // Accent Indigo
+                drawFlower(35, 25, 4.6, 3.2, 'cheska', 'bloom', 8, 0.65, false); // Accent Gold
+
+                // Convert map to array sorted by layer
+                grid.forEach((cell) => cells.push(cell));
+                cells.sort((a, b) => a.layer - b.layer);
+            }
+
+            /**
+             * Initialize twinkling background stars, rising particles & falling rain petals
+             */
+            function initParticles() {
+                stars.length = 0;
+                for (let i = 0; i < 70; i++) {
+                    stars.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: Math.random() * 1.15 + 0.35,
+                        alpha: Math.random() * 0.45 + 0.12,
+                        twinkleSpeed: Math.random() * 1.8 + 0.6,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                particles.length = 0;
+                const count = 42;
+                for (let i = 0; i < count; i++) {
+                    const isHeart = Math.random() < 0.30; // Tiny translucent violet hearts
+                    particles.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        r: isHeart ? (Math.random() * 6 + 9) : (Math.random() * 1.8 + 0.6),
+                        isHeart,
+                        vx: (Math.random() - 0.5) * 0.00018,
+                        vy: -(Math.random() * (isHeart ? 0.00028 : 0.00038) + 0.00012),
+                        alpha: isHeart ? (Math.random() * 0.40 + 0.22) : (Math.random() * 0.65 + 0.15),
+                        twinkleSpeed: Math.random() * 2 + 1,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+
+                // Falling flower petals ("rain petals")
+                rainPetals.length = 0;
+                const petalCount = 34;
+                for (let i = 0; i < petalCount; i++) {
+                    rainPetals.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        size: Math.random() * 5 + 4.5,
+                        speedY: Math.random() * 0.0014 + 0.00075,
+                        driftX: (Math.random() - 0.5) * 0.00045,
+                        swayAmp: Math.random() * 0.0006 + 0.00025,
+                        swayFreq: Math.random() * 1.6 + 0.8,
+                        angle: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.025,
+                        tilt: Math.random() * Math.PI,
+                        tiltSpeed: Math.random() * 0.03 + 0.012,
+                        color: PALETTE.rainPetals[i % PALETTE.rainPetals.length],
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            // Responsive Canvas Sizing with High-DPI (Retina) support
+            let viewW = 0;
+            let viewH = 0;
+            let dpr = 1;
+
+            function resize() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                viewW = window.innerWidth;
+                viewH = window.innerHeight;
+                canvas.width = Math.floor(viewW * dpr);
+                canvas.height = Math.floor(viewH * dpr);
+                canvas.style.width = `${viewW}px`;
+                canvas.style.height = `${viewH}px`;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            /**
+             * Smooth easing function for bloom intro
+             */
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            /**
+             * Main 60fps Animation Loop
+             */
+            let lastTime = 0;
+            function render(now) {
+                requestAnimationFrame(render);
+
+                if (!lastTime) lastTime = now;
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+
+                time += dt * windSpeed;
+                if (bloomProgress < 1) {
+                    bloomProgress = Math.min(1, bloomProgress + dt * 0.58);
+                }
+
+                // Clear canvas
+                ctx.clearRect(0, 0, viewW, viewH);
+
+                // Draw delicate twinkling stars in the background
+                stars.forEach((s) => {
+                    const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.001 * s.twinkleSpeed + s.phase));
+                    ctx.beginPath();
+                    ctx.arc(s.x * viewW, s.y * viewH, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#f5f3ff';
+                    ctx.globalAlpha = s.alpha * twinkle;
+                    ctx.fill();
+                });
+
+                // Draw falling rain petals in the background
+                rainPetals.forEach((rp) => {
+                    rp.y += rp.speedY;
+                    rp.x += rp.driftX + Math.sin(time * rp.swayFreq + rp.phase) * rp.swayAmp;
+                    rp.angle += rp.spin;
+                    rp.tilt += rp.tiltSpeed;
+
+                    if (rp.y > 1.06) {
+                        rp.y = -0.06;
+                        rp.x = Math.random();
+                    }
+                    if (rp.x > 1.06) rp.x = -0.06;
+                    if (rp.x < -0.06) rp.x = 1.06;
+
+                    const px = rp.x * viewW;
+                    const py = rp.y * viewH;
+                    const scaleY = 0.45 + 0.55 * Math.abs(Math.cos(rp.tilt));
+
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(rp.angle);
+                    ctx.scale(1, scaleY);
+                    ctx.beginPath();
+                    // Teardrop/petal silhouette
+                    ctx.moveTo(0, -rp.size);
+                    ctx.bezierCurveTo(rp.size * 0.85, -rp.size * 0.3, rp.size * 0.7, rp.size * 0.85, 0, rp.size);
+                    ctx.bezierCurveTo(-rp.size * 0.7, rp.size * 0.85, -rp.size * 0.85, -rp.size * 0.3, 0, -rp.size);
+                    ctx.fillStyle = rp.color;
+                    ctx.globalAlpha = 0.78;
+                    ctx.shadowColor = rp.color;
+                    ctx.shadowBlur = 6;
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Draw ambient rising pollen sparkles & tiny translucent violet hearts
+                particles.forEach((p) => {
+                    p.x += p.vx + Math.sin(time + p.phase) * 0.00012;
+                    p.y += p.vy;
+                    if (p.y < -0.05) {
+                        p.y = 1.05;
+                        p.x = Math.random();
+                    }
+                    if (p.x < -0.05) p.x = 1.05;
+                    if (p.x > 1.05) p.x = -0.05;
+
+                    const twinkle = 0.5 + 0.5 * Math.sin(now * 0.001 * p.twinkleSpeed + p.phase);
+                    ctx.globalAlpha = p.alpha * (0.4 + 0.6 * twinkle);
+                    if (p.isHeart) {
+                        ctx.font = `${p.r}px sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = PALETTE.heart;
+                        ctx.fillText('♥', p.x * viewW, p.y * viewH);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(p.x * viewW, p.y * viewH, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = PALETTE.particle;
+                        ctx.fill();
+                    }
+                });
+                ctx.globalAlpha = 1;
+
+                // Compute responsive cell sizing so bouquet fits perfectly on mobile & desktop
+                const safeW = viewW * 0.92;
+                const safeH = viewH * 0.76;
+                const cellW = Math.min(safeW / COLS, (safeH / ROWS) * 0.62);
+                const cellH = cellW * 1.48;
+                const fontSize = Math.max(7, cellH * 0.94);
+
+                const bouquetW = COLS * cellW;
+                const bouquetH = ROWS * cellH;
+                const offsetX = (viewW - bouquetW) / 2;
+                const offsetY = (viewH - bouquetH) / 2 + (viewH * 0.045);
+
+                ctx.font = `700 ${fontSize}px 'JetBrains Mono', monospace`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                const easedBloom = easeOutCubic(bloomProgress);
+                const interactRadius = Math.max(45, cellW * 5.5);
+
+                for (let i = 0; i < cells.length; i++) {
+                    const c = cells[i];
+
+                    // Intro bloom reveal (staggered from bottom wrap upward to blooms)
+                    const localBloom = (easedBloom - c.growThreshold * 0.45) / 0.55;
+                    if (localBloom <= 0) continue;
+                    const cellAlpha = Math.min(1, localBloom);
+
+                    const swayX = Math.sin(time * 1.45 + c.gy * 0.06 + c.gx * 0.03) * c.swayFactor * cellW * 0.65;
+                    const swayY = Math.cos(time * 1.1 + c.gx * 0.08) * c.swayFactor * cellH * 0.22;
+
+                    let px = offsetX + (c.gx + 0.5) * cellW + swayX;
+                    let py = offsetY + (c.gy + 0.5) * cellH + swayY;
+
+                    // Subtle hover / touch repulsion & brightening
+                    let boost = 0;
+                    if (pointer.active) {
+                        const dx = px - pointer.x;
+                        const dy = py - pointer.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < interactRadius && dist > 0.001) {
+                            const force = (1 - dist / interactRadius);
+                            const push = force * cellW * 1.4;
+                            px += (dx / dist) * push;
+                            py += (dy / dist) * push;
+                            boost = force * 0.65;
+                        }
+                    }
+
+                    // Shimmering pulse wave across petals
+                    const shimmer = 0.84 + 0.16 * Math.sin(time * 2.2 + c.phase);
+                    const finalAlpha = Math.min(1, cellAlpha * (shimmer + boost));
+
+                    ctx.globalAlpha = finalAlpha;
+                    ctx.fillStyle = PALETTE[c.colorKey] || '#ffffff';
+
+                    if (boost > 0.15) {
+                        ctx.shadowColor = PALETTE[c.colorKey];
+                        ctx.shadowBlur = 12;
+                    } else if (c.layer >= 4) {
+                        ctx.shadowColor = PALETTE[c.colorKey];
+                        ctx.shadowBlur = 4;
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+
+                    ctx.fillText(c.ch, px, py);
+                }
+
+                // Reset context state
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 1;
+            }
+
+            /**
+             * Event Listeners (Resize & subtle pointer interactivity only)
+             */
+            function bindEvents() {
+                window.addEventListener('resize', resize);
+
+                const updatePointer = (clientX, clientY) => {
+                    pointer.x = clientX;
+                    pointer.y = clientY;
+                    pointer.active = true;
+                };
+
+                canvas.addEventListener('mousemove', (e) => updatePointer(e.clientX, e.clientY));
+                canvas.addEventListener('mouseleave', () => { pointer.active = false; });
+
+                canvas.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 0) {
+                        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: true });
+
+                canvas.addEventListener('touchmove', (e) => {
+                    if (e.touches.length > 0) {
+                        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: true });
+
+                canvas.addEventListener('touchend', () => { pointer.active = false; });
+                canvas.addEventListener('touchcancel', () => { pointer.active = false; });
+            }
+
+            // Initialize app on load
+            window.addEventListener('load', () => {
+                buildBouquet();
+                initParticles();
+                resize();
+                bindEvents();
+                requestAnimationFrame(render);
+            });
+        })();
+    </script>
+</body>
+</html>
